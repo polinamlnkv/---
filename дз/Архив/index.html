@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>QueueUp — заявки на игру</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<header><div class="header-inner">
+  <a class="logo" href="index.html">Queue<span>Up</span></a>
+  <input type="search" id="search" placeholder="Поиск по игре…" />
+</div></header>
+<main>
+  <h1>Заявки на игру</h1>
+  <p class="subtitle">Найди команду и посмотри подробности заявки</p>
+  <div class="grid" id="grid"></div>
+</main>
+<script type="module">
+  import { requests, getPlayerRatings, getAverageRating } from './queueup-hw.js';
+  const grid = document.getElementById('grid');
+  function render(list) {
+    grid.innerHTML = list.map((r) => `
+      <a class="card" href="detail.html?id=${r.requestId}">
+        <div class="cover" style="background:linear-gradient(135deg,${r.colors[0]},${r.colors[1]})">${r.emoji}</div>
+        <div class="card-body">
+          <div class="card-title">${r.gameTitle}</div>
+          <div class="card-desc">${r.description}</div>
+          <div class="meta">
+            <span class="chip">Игроков: <b>${r.players.length}</b></span>
+            <span class="chip">Ср. рейтинг: <b>${Math.round(getAverageRating(getPlayerRatings(r)))}</b></span>
+          </div>
+        </div>
+      </a>`).join('') || '<p class="subtitle">Ничего не найдено</p>';
+  }
+  render(requests);
+  document.getElementById('search').addEventListener('input', (e) => {
+    const query = e.target.value.trim().toLowerCase();
+    render(requests.filter((r) => r.gameTitle.toLowerCase().includes(query)));
+  });
+</script>
+</body>
+</html>

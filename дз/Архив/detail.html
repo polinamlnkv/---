@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>QueueUp — Подробнее</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    { "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/examples/jsm/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }
+  </script>
+</head>
+<body>
+<header><div class="header-inner"><a class="logo" href="index.html">Queue<span>Up</span></a></div></header>
+<main id="app"></main>
+<script type="module">
+  import { requests, getRequestStats } from './queueup-hw.js';
+  import { initGamepadViewer } from './detail3d.js';
+
+  const requestId = Number(new URLSearchParams(location.search).get('id')) || 1;
+  const request = requests.find((r) => r.requestId === requestId) ?? requests[0];
+  const stats = getRequestStats(request);
+  const ratingCounts = new Map();
+  stats.playerRatings.forEach((x) => ratingCounts.set(x, (ratingCounts.get(x) || 0) + 1));
+  document.title = `QueueUp — ${request.gameTitle}`;
+
+  const fmt = (n) => n.toLocaleString('ru-RU');
+  const ratingsText = stats.playerRatings.join(', ');
+
+  document.getElementById('app').innerHTML = `
+    <a class="back" href="index.html">← Все заявки</a>
+    <h1>${request.gameTitle}</h1>
+    <p class="subtitle">${request.description}</p>
+
+    <div class="hero">
+      <div class="cover" style="background:linear-gradient(135deg,${request.colors[0]},${request.colors[1]})">
+        ${request.emoji}<small>${request.gameTitle}</small>
+      </div>
+      <div class="viewer-wrap">
+        <div id="viewer"></div>
+        <div class="viewer-btns">
+          <button id="btn-rotate">Автовращение</button>
+          <button id="btn-reset">Сбросить вид</button>
+        </div>
+        <div class="viewer-hint">Вращайте мышью, колесо — приближение</div>
+      </div>
+    </div>
+
+    <h2>Статистика заявки</h2>
+    <div class="stats">
+      <div class="stat"><div class="label">Сумма уникальных рейтингов <span class="badge">задание 2.8</span></div>
+        <div class="value">${fmt(stats.uniqueRatingsSum)}</div>
+        <div class="how">Рейтинги: ${ratingsText}. Повторяющиеся не считаем, складываем только те, что встретились один раз.</div></div>
+      <div class="stat"><div class="label">Средний рейтинг <span class="badge">задание 1.8</span></div>
+        <div class="value">${stats.averageRating.toFixed(1)}</div>
+        <div class="how">Сумма всех рейтингов, делённая на число игроков (${request.players.length}).</div></div>
+      <div class="stat"><div class="label">Сумма квадратов рейтингов <span class="badge">задание 1.3</span></div>
+        <div class="value">${fmt(stats.squaresSum)}</div>
+        <div class="how">Каждый рейтинг возводим в квадрат и складываем.</div></div>
+    </div>
+
+    <h2>Игроки</h2>
+    <div class="panel"><table>
+      <tr><th>Ник</th><th>Рейтинг</th><th>Уникальность</th><th>Лобби</th></tr>
+      ${request.players.map((p) => `
+        <tr>
+          <td>${p.playerNickname}</td>
+          <td>${fmt(p.rating)}</td>
+          <td>${ratingCounts.get(p.rating) === 1 ? '<span class="tag-unique">уникальный</span>' : '<span class="tag-dup">повторяется</span>'}</td>
+          <td>${stats.lobby.includes(p.playerNickname) ? '<span class="in-lobby">✓ в лобби</span>' : '—'}</td>
+        </tr>`).join('')}
+    </table></div>
+
+    <h2>Подбор лобби <span class="badge">цикл do…while</span></h2>
+    <div class="panel">
+      <div class="before-after">
+        <div class="ba"><div class="t">Цель по сумме рейтингов</div><div class="v">${fmt(request.targetRating)}</div></div>
+        <div class="ba"><div class="t">Собранное лобби (сумма ${fmt(stats.lobbyRatingSum)})</div><div class="v">${stats.lobby.join(', ')}</div></div>
+      </div>
+      <div class="note">Игроки берутся из очереди по одному, пока сумма не дойдёт до цели (максимум 5 человек).</div>
+    </div>
+
+    <h2>Описание заявки <span class="badge">задание 3.4</span></h2>
+    <div class="panel">
+      <div class="before-after">
+        <div class="ba"><div class="t">Было</div><div class="v">${request.description}</div></div>
+        <div class="ba"><div class="t">После sort</div><div class="v">${stats.sortedDescription}</div></div>
+      </div>
+      <div class="note">Сначала буквы в каждом слове сортируются по алфавиту, потом сами слова, первая буква становится заглавной. Смысл слов при этом теряется, так задумано в задании.</div>
+    </div>`;
+
+  const viewer = initGamepadViewer(document.getElementById('viewer'), 'models/gamepad.glb');
+  document.getElementById('btn-rotate').addEventListener('click', viewer.toggleAutoRotate);
+  document.getElementById('btn-reset').addEventListener('click', viewer.resetView);
+</script>
+</body>
+</html>
